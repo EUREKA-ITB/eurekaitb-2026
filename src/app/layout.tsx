@@ -10,13 +10,15 @@ import SiteFooter from "@/components/layout/SiteFooter";
 const dmSans = DM_Sans({
   subsets: ["latin"],
   variable: "--font-dm-sans",
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+  weight: "variable",
+  display: "swap",
 });
 
 const funnelDisplay = Funnel_Display({
   subsets: ["latin"],
   variable: "--font-funnel-display",
-  weight: ["300", "400", "600", "700", "800"],
+  weight: "variable",
+  display: "swap",
 });
 
 export const metadata: Metadata = {

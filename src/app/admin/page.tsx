@@ -29,6 +29,7 @@ export default async function AdminDashboardPage() {
       fullName: m.fullName,
       email: m.email,
       phoneNumber: m.phoneNumber,
+      institution: m.institution,
       isLeader: m.isLeader,
       grade: m.grade,
       photoUrl: m.photoUrl,
