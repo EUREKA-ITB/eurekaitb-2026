@@ -9,6 +9,7 @@ import { saveAs } from "file-saver";
 
 interface TeamMember {
   id: string; fullName: string; email: string; phoneNumber: string; isLeader: boolean | null; grade: string;
+  institution: string | null;
   photoUrl: string | null; ktmUrl: string | null; proofFollowUrl: string | null; proofShareUrl: string | null;
   proofStoryCompeUrl: string | null; proofTwibbonUrl: string | null; igAccountLink: string | null;
 }
@@ -120,6 +121,71 @@ export default function AdminTable({ initialData }: { initialData: AdminTeamData
     URL.revokeObjectURL(url);
     
     toast.success("CSV file successfully downloaded!");
+  };
+
+  const handleExportICCSemifinal = () => {
+    const selected = teams.filter(
+      (team) =>
+        team.compeType.replace(/_/g, "-") === "industrial-case" &&
+        team.abstractStatus === "passed"
+    );
+    if (selected.length === 0) {
+      toast.error("Belum ada tim ICC yang lolos abstrak.");
+      return;
+    }
+
+    const memberFields = [
+      "Nama", "Email", "WhatsApp", "Institusi", "Kelas",
+      "Foto", "KTM", "Instagram", "Bukti Follow", "Bukti Share",
+      "Bukti Story Lomba", "Bukti Twibbon",
+    ];
+    const orderedMembers = selected.map((team) => ({
+      team,
+      members: [
+        ...team.members.filter((member) => member.isLeader),
+        ...team.members.filter((member) => !member.isLeader),
+      ],
+    }));
+    const slots = Math.max(
+      1,
+      ...orderedMembers.map(({ members }) =>
+        members.length + (members.some((member) => member.isLeader) ? 0 : 1)
+      )
+    );
+    const headers = [
+      "Nama Tim", "Institusi Tim", "Status Abstrak",
+      ...Array.from({ length: slots }, (_, index) =>
+        memberFields.map((field) => `${index === 0 ? "Ketua" : `Anggota ${index}`} - ${field}`)
+      ).flat(),
+    ];
+    const rows = orderedMembers.map(({ team, members }) => {
+      const leaderIndex = members.findIndex((member) => member.isLeader);
+      const ordered = leaderIndex >= 0
+        ? [members[leaderIndex], ...members.filter((_, index) => index !== leaderIndex)]
+        : [null, ...members];
+      return [
+        team.teamName, team.institutionName, team.abstractStatus,
+        ...Array.from({ length: slots }, (_, index) => {
+          const member = ordered[index];
+          return member
+            ? [
+                member.fullName, member.email, member.phoneNumber,
+                member.institution, member.grade, member.photoUrl, member.ktmUrl,
+                member.igAccountLink, member.proofFollowUrl, member.proofShareUrl,
+                member.proofStoryCompeUrl, member.proofTwibbonUrl,
+              ]
+            : memberFields.map(() => "");
+        }).flat(),
+      ];
+    });
+    const csvCell = (value: string | null) =>
+      `"${(value ?? "").replace(/"/g, '""')}"`;
+    const csv = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+    saveAs(
+      new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }),
+      "EUREKA2026_ICC_Semifinal.csv"
+    );
+    toast.success(`CSV ${selected.length} tim ICC berhasil diunduh.`);
   };
 
   const handleExportZIP = async () => {
@@ -281,6 +347,13 @@ export default function AdminTable({ initialData }: { initialData: AdminTeamData
           </button>
           <button onClick={handleExportCSV} className="bg-green-600 hover:bg-green-500 text-white text-sm font-bold py-2.5 px-4 rounded-xl transition-colors shrink-0">
             CSV
+          </button>
+          <button
+            type="button"
+            onClick={handleExportICCSemifinal}
+            className="rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-green-500"
+          >
+            CSV ICC Semifinal
           </button>
         </div>
       </div>
